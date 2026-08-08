@@ -142,7 +142,32 @@ SANDBOX_DIR=.tmp_repos
 
 ---
 
+## 🚢 Production Deployment
+
+### Option A: Docker Deployment (Recommended & Turnkey)
+You can build and run the entire application using Docker:
+
+```bash
+# Build and start with Docker Compose
+docker compose up -d
+
+# Access the application at http://localhost:8000
+```
+
+### Option B: Render.com / Railway (Free Cloud Deployment)
+1. Push your code to GitHub (`https://github.com/deepakdev365/Code-Archeologist`).
+2. Log into **Render.com** or **Railway.app**.
+3. Create a **New Web Service** and select your GitHub repository.
+4. Set:
+   - **Environment**: Python
+   - **Build Command**: `pip install -r backend/requirements.txt && cd frontend && npm install && npm run build`
+   - **Start Command**: `uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT`
+5. Click **Deploy**.
+
+---
+
 ## 🧪 Testing & Verification
+
 
 Run the full pytest suite (27 automated tests covering Git analyzer, AST parser, skills, agent reasoning, security, REST API, and End-to-End integration):
 ```bash
