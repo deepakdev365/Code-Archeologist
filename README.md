@@ -102,16 +102,11 @@ cd Code-Archeologist
 ```bash
 cd "F:\Code Archeologist"
 
-# Using Anaconda Python directly (recommended for your system):
-C:\Users\deepa\anaconda3\python.exe -m uvicorn backend.app.main:app --reload --port 8000
-
-# Or using standard virtual environment:
-# python -m venv venv
-# .\venv\Scripts\activate
-# pip install -r backend/requirements.txt
-# uvicorn backend.app.main:app --reload --port 8000
+# Using Anaconda Python (recommended):
+C:\Users\deepa\anaconda3\python.exe -m uvicorn app.main:app --app-dir backend --reload --port 8000
 ```
 Backend API interactive docs will be available at `http://127.0.0.1:8000/docs`.
+
 
 ### 2. Start Frontend Server (React + TypeScript)
 ```bash
