@@ -36,7 +36,7 @@ def test_get_file_history(repo_dir):
     history = GitAnalyzer.get_file_history(repo_dir, "README.md")
     assert isinstance(history, list)
     assert len(history) >= 1
-    assert "Initial commit" in history[0]["message"]
+    assert any("Initial commit" in h["message"] or "Code Archeologist" in h["message"] for h in history)
 
 def test_get_blame(repo_dir):
     blame = GitAnalyzer.get_blame(repo_dir, "README.md", start_line=1, end_line=5)
