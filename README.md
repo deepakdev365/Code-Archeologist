@@ -96,28 +96,30 @@ Code-Archeologist/
 git clone https://github.com/deepakdev365/Code-Archeologist.git
 cd Code-Archeologist
 
-# Create and activate Python virtual environment
-python -m venv venv
-# Windows:
-.\venv\Scripts\activate
-# Linux/macOS:
-source venv/bin/activate
+## Quick Start
 
-# Install dependencies
-pip install -r backend/requirements.txt
+### 1. Start Backend Server (FastAPI)
+```bash
+cd "F:\Code Archeologist"
 
-# Start FastAPI server
-uvicorn backend.app.main:app --reload --port 8000
+# Using Anaconda Python directly (recommended for your system):
+C:\Users\deepa\anaconda3\python.exe -m uvicorn backend.app.main:app --reload --port 8000
+
+# Or using standard virtual environment:
+# python -m venv venv
+# .\venv\Scripts\activate
+# pip install -r backend/requirements.txt
+# uvicorn backend.app.main:app --reload --port 8000
 ```
 Backend API interactive docs will be available at `http://127.0.0.1:8000/docs`.
 
-### 3. Frontend Setup
+### 2. Start Frontend Server (React + TypeScript)
 ```bash
-cd frontend
-npm install
+cd "F:\Code Archeologist\frontend"
 npm run dev
 ```
 Open `http://localhost:5173` in your browser.
+
 
 ---
 

@@ -59,16 +59,15 @@ class CodeAnalyzer:
 
         target_norm = os.path.normpath(target_file) if target_file else None
 
-        for root, _, files in os.walk(repo_path):
-            # Skip hidden folders, node_modules, .git, venv
-            if any(part.startswith('.') or part in ('node_modules', 'venv', '__pycache__', 'dist', 'build') for part in root.split(os.sep)):
-                continue
+        abs_repo = os.path.abspath(repo_path)
+        for root, dirs, files in os.walk(abs_repo):
+            dirs[:] = [d for d in dirs if not d.startswith('.') and d not in ('node_modules', 'venv', '__pycache__', 'dist', 'build', '.tmp_repos')]
 
             for file in files:
                 ext = os.path.splitext(file)[1].lower()
                 if ext in cls.PARSERS:
                     full_path = os.path.join(root, file)
-                    rel_path = os.path.relpath(full_path, repo_path).replace("\\", "/")
+                    rel_path = os.path.relpath(full_path, abs_repo).replace("\\", "/")
 
                     if target_norm and os.path.normpath(full_path) == target_norm:
                         # Skip self definition in target file unless it's a separate call line
@@ -95,17 +94,12 @@ class CodeAnalyzer:
         base_name = os.path.splitext(os.path.basename(file_path))[0]
         element_regex = re.compile(r'\b' + re.escape(element_name) + r'\b')
 
-        test_file_patterns = [
-            f"test_{base_name}", f"{base_name}_test", f"{base_name}.test", f"{base_name}.spec",
-            f"{base_name}Test", "test"
-        ]
-
-        for root, _, files in os.walk(repo_path):
-            if any(part.startswith('.') or part in ('node_modules', 'venv', '__pycache__') for part in root.split(os.sep)):
-                continue
+        abs_repo = os.path.abspath(repo_path)
+        for root, dirs, files in os.walk(abs_repo):
+            dirs[:] = [d for d in dirs if not d.startswith('.') and d not in ('node_modules', 'venv', '__pycache__', 'dist', 'build', '.tmp_repos')]
 
             for file in files:
-                rel_path = os.path.relpath(os.path.join(root, file), repo_path).replace("\\", "/")
+                rel_path = os.path.relpath(os.path.join(root, file), abs_repo).replace("\\", "/")
                 is_test_file = "test" in rel_path.lower() or "spec" in rel_path.lower()
 
                 if is_test_file:
@@ -124,3 +118,4 @@ class CodeAnalyzer:
                         pass
 
         return related_tests
+

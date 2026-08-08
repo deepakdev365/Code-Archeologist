@@ -51,6 +51,8 @@ def register_repository(payload: RepoRegisterRequest):
         if not GitAnalyzer.is_valid_repo(repo_path):
             raise HTTPException(status_code=400, detail=f"Invalid local Git repository path: '{repo_path}'")
 
+    repo_path = os.path.abspath(repo_path)
+
     try:
         info = GitAnalyzer.get_repo_info(repo_path)
     except Exception as e:
@@ -58,12 +60,11 @@ def register_repository(payload: RepoRegisterRequest):
 
     # Collect source code files
     files_list = []
-    for root, _, filenames in os.walk(repo_path):
-        if any(part.startswith('.') or part in ('node_modules', 'venv', '__pycache__', 'dist', 'build') for part in root.split(os.sep)):
-            continue
+    for root, dirs, filenames in os.walk(repo_path):
+        dirs[:] = [d for d in dirs if not d.startswith('.') and d not in ('node_modules', 'venv', '__pycache__', 'dist', 'build', '.tmp_repos')]
         for fn in filenames:
             ext = os.path.splitext(fn)[1].lower()
-            if ext in ('.py', '.js', '.jsx', '.ts', '.tsx', '.java', '.md', '.json', '.html', '.css'):
+            if ext in ('.py', '.js', '.jsx', '.ts', '.tsx', '.java', '.md', '.json', '.html', '.css', '.txt'):
                 full_path = os.path.join(root, fn)
                 rel_path = os.path.relpath(full_path, repo_path).replace("\\", "/")
                 files_list.append(rel_path)
@@ -81,29 +82,31 @@ def register_repository(payload: RepoRegisterRequest):
 @api_router.get("/repos/info")
 def get_repository_info(repo_path: str = Query(...)):
     """Retrieve Git info for specified repository path."""
-    if not GitAnalyzer.is_valid_repo(repo_path):
+    abs_path = os.path.abspath(repo_path)
+    if not GitAnalyzer.is_valid_repo(abs_path):
         raise HTTPException(status_code=400, detail=f"Invalid Git repository: '{repo_path}'")
-    return GitAnalyzer.get_repo_info(repo_path)
+    return GitAnalyzer.get_repo_info(abs_path)
 
 
 @api_router.get("/repos/files")
 def list_repository_files(repo_path: str = Query(...)):
     """List source code files in repository."""
-    if not os.path.exists(repo_path):
+    abs_path = os.path.abspath(repo_path)
+    if not os.path.exists(abs_path):
         raise HTTPException(status_code=400, detail=f"Repository path does not exist: '{repo_path}'")
 
     files_list = []
-    for root, _, filenames in os.walk(repo_path):
-        if any(part.startswith('.') or part in ('node_modules', 'venv', '__pycache__', 'dist', 'build') for part in root.split(os.sep)):
-            continue
+    for root, dirs, filenames in os.walk(abs_path):
+        dirs[:] = [d for d in dirs if not d.startswith('.') and d not in ('node_modules', 'venv', '__pycache__', 'dist', 'build', '.tmp_repos')]
         for fn in filenames:
             ext = os.path.splitext(fn)[1].lower()
             if ext in ('.py', '.js', '.jsx', '.ts', '.tsx', '.java', '.md', '.json', '.html', '.css', '.txt'):
                 full_path = os.path.join(root, fn)
-                rel_path = os.path.relpath(full_path, repo_path).replace("\\", "/")
+                rel_path = os.path.relpath(full_path, abs_path).replace("\\", "/")
                 files_list.append(rel_path)
 
-    return {"repo_path": repo_path, "files": sorted(files_list)}
+    return {"repo_path": abs_path, "files": sorted(files_list)}
+
 
 
 @api_router.get("/repos/file-content")
