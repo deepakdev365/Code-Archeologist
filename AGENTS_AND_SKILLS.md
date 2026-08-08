@@ -1,73 +1,84 @@
-# AGENTS_AND_SKILLS.md
-
-This document details the agent definitions and custom skills used in Code Archeologist.
+# Custom Agent & Custom Skill Specifications
 
 ---
 
-## 1. CodeHistorySkill
+## 1. CodeArchaeologistAgent
+
+### Purpose
+Given a selected code element and structured repository evidence, reconstruct the likely purpose and historical context of that code without fabricating history.
+
+### Responsibilities
+1. Analyze supplied evidence collected by `CodeHistorySkill`.
+2. Identify historical changes over time.
+3. Determine how code is currently used across the repository.
+4. Identify related unit test files.
+5. Ground claims strictly in facts.
+6. Clearly label Facts, Inferences, and Unknowns.
+7. Declare "Insufficient evidence" when commit history or source context is missing.
+
+### Inputs
+- `repo_path`: Path to local Git repository.
+- `file_path`: Relative file path.
+- `element_name`: Optional target function/class name.
+- `line_number`: Optional line number.
+
+### Output (`ArchaeologyReport`)
+```json
+{
+  "target_file": "backend/app/git_analyzer/analyzer.py",
+  "target_element": "get_repo_info",
+  "element_type": "method",
+  "summary": "Retrieves repository metadata including branch and commit count.",
+  "purpose": "Introduced to supply Git repository info for API endpoints.",
+  "confidence": "High",
+  "facts": [
+    {
+      "id": "F1",
+      "category": "Git History",
+      "description": "Commit 10fb656 by Code Archeologist: 'Code Archeologist: Phase 2 Implementation'",
+      "source": "git_commit"
+    }
+  ],
+  "inferences": [
+    {
+      "id": "I1",
+      "claim": "get_repo_info is an active dependency used by API endpoints.",
+      "supporting_fact_ids": ["F1"],
+      "reasoning": "Identified active call invocations in router.py."
+    }
+  ],
+  "unknowns": [
+    {
+      "topic": "Original Business Requirement",
+      "explanation": "External issue tracker ticket is not recorded in the repository."
+    }
+  ],
+  "timeline": [],
+  "related_files": ["backend/app/api/router.py"],
+  "related_commits": ["10fb656"]
+}
+```
+
+---
+
+## 2. CodeHistorySkill
 
 ### Purpose
 Aggregates deterministic evidence about a target code element (file, function, class) from Git history and AST structure.
 
 ### Responsibilities
-- Query Git history for the targeted file and line range.
+- Query Git history for targeted file and line range using `GitAnalyzer`.
 - Retrieve blame data (author, date, commit hash) for each line.
 - Extract commit diffs and commit messages touching the element.
-- Identify AST definitions (parameters, return types, docstrings).
-- Discover usages across the codebase.
-- Locate related test files.
+- Identify AST definitions (parameters, return types, docstrings) using `CodeAnalyzer`.
+- Discover call usages across the codebase (`CodeAnalyzer.find_usages`).
+- Locate related test files (`CodeAnalyzer.find_related_tests`).
 
-### Input Schema
-```json
-{
-  "repo_path": "path/to/repo",
-  "file_path": "src/services/user.py",
-  "element_name": "validate_user_profile"
-}
-```
+### Input Parameters
+- `repo_path`: Path to target repository directory.
+- `file_path`: Target file relative path.
+- `element_name`: Target function, method, or class name.
+- `line_number`: Target line number.
 
 ### Output Schema (`CodeHistoryResult`)
-```json
-{
-  "target": {
-    "file_path": "src/services/user.py",
-    "element_name": "validate_user_profile",
-    "element_type": "function",
-    "line_start": 12,
-    "line_end": 35
-  },
-  "history": [
-    {
-      "commit_hash": "abc1234",
-      "author": "Alice",
-      "date": "2024-02-10T14:30:00Z",
-      "message": "Add user validation"
-    }
-  ],
-  "blame": [],
-  "usage": [],
-  "related_files": [],
-  "tests": [],
-  "docstrings": "Validates user profile parameters before database insert."
-}
-```
-
----
-
-## 2. CodeArchaeologistAgent
-
-### Purpose
-Synthesizes collected evidence to answer "Why does this code exist?" while guaranteeing zero hallucinated repository history.
-
-### Inputs
-- Structured output from `CodeHistorySkill`.
-- Target code element metadata.
-
-### Outputs (`ArchaeologyReport`)
-- **Summary**: Concise overview of the code's function.
-- **Purpose**: Grounded explanation of why the code exists.
-- **Facts**: Bullet points directly verified from Git and AST.
-- **Inferences**: Reasonable inferences based strictly on facts.
-- **Unknowns**: Transparent gaps where evidence is missing.
-- **Confidence**: High / Medium / Low / Insufficient Evidence.
-- **Timeline**: Commit evolution items.
+Contains `target`, `history`, `commits`, `blame`, `usage`, `related_files`, `tests`, and `evidence`.
